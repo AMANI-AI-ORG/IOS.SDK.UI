@@ -85,7 +85,7 @@ class IdHandler: DocumentHandler {
           self?.frontView?.removeFromSuperview()
         }
 
-        containerVC.bind(animationName: version.type, docStep: version.steps![workingStep], documentVersion: version, step: steps(rawValue: workingStep) ?? steps.front, totalSteps: version.steps?.count ?? 1) { [weak self, weak containerVC] in
+        containerVC.bind(animationName: version.type, docStep: version.steps![workingStep], documentVersion: version, docID: docID, step: steps(rawValue: workingStep) ?? steps.front, totalSteps: version.steps?.count ?? 1) { [weak self, weak containerVC] in
           guard let self = self, let containerVC = containerVC else { return }
             self.frontView = try? self.idCaptureModule.start(stepId: workingStep) { [weak self] image in
                 DispatchQueue.main.async {

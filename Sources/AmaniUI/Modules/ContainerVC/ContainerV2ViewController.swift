@@ -10,6 +10,7 @@ class ContainerV2ViewController: BaseViewController {
     private var animationName: String?
     private var docStep: DocumentStepModel?
     private var documentVersion: DocumentVersion?
+    private var docID: DocumentID?
     private var step: steps = .front
     private var totalSteps: Int = 2
     private var isSelfie: Bool = false
@@ -136,7 +137,8 @@ class ContainerV2ViewController: BaseViewController {
       startBoundFlowIfNeeded()
       return
     }
-    
+
+    playVoiceAssistantSounds()
     lottieAnimationView?.play()
   }
 
@@ -165,6 +167,9 @@ class ContainerV2ViewController: BaseViewController {
       UIApplication.shared.applicationState.rawValue
     )
 
+    if isLeavingViewHierarchy {
+      stopVoiceAssistantSound()
+    }
   }
   
   override func viewDidDisappear(_ animated: Bool) {
@@ -188,6 +193,7 @@ class ContainerV2ViewController: BaseViewController {
         animationName: String?,
         docStep: DocumentStepModel?,
         documentVersion: DocumentVersion? = nil,
+        docID: DocumentID? = nil,
         step: steps,
         totalSteps: Int,
         isSelfie: Bool = false,
@@ -197,6 +203,7 @@ class ContainerV2ViewController: BaseViewController {
         self.animationName = animationName
         self.docStep = docStep
         self.documentVersion = documentVersion
+        self.docID = docID
         self.step = step
         self.totalSteps = totalSteps
         self.isSelfie = isSelfie
@@ -549,5 +556,52 @@ class ContainerV2ViewController: BaseViewController {
   /// re-invokes the bound capture-start flow instead of being silently ignored.
   func resetBoundFlow() {
     didStartBoundFlow = false
+  }
+}
+
+extension ContainerV2ViewController {
+  func handlePoseEstimationV2UIState(_ state: PoseEstimationV2UIState, selfieType: Int) {
+    switch state {
+    case .preparationScreenDidShow:
+      playVoiceAssistantSoundForPosev2()
+
+    case .preparationStartButtonTapped, .captureFlowDidStart:
+      stopVoiceAssistantSound()
+
+    @unknown default:
+      break
+    }
+  }
+
+  private func playVoiceAssistantSoundForPosev2() {
+    Task { @MainActor in
+      do {
+        try await AmaniUI.sharedInstance.voiceAssistant?.play(key: "VOICE_SE1")
+      } catch {
+        debugPrint("VoiceAssistant play failed for key: \(error)")
+      }
+    }
+  }
+
+  private func playVoiceAssistantSounds() {
+    guard let docID = self.docID else { return }
+
+    Task { @MainActor in
+      do {
+        try await AmaniUI.sharedInstance.voiceAssistant?.play(key: "VOICE_\(docID.getDocumentType())\(self.step.rawValue)")
+      } catch {
+        debugPrint("\(error)")
+      }
+    }
+  }
+
+  private func stopVoiceAssistantSound() {
+    Task { @MainActor in
+      do {
+        try? await AmaniUI.sharedInstance.voiceAssistant?.stop()
+      } catch {
+        debugPrint("VoiceAssistant stop failed: \(error)")
+      }
+    }
   }
 }

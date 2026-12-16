@@ -155,6 +155,7 @@ class SelfieHandler: DocumentHandler {
         animationName: nil,
         docStep: version.steps![steps.front.rawValue],
         documentVersion: version,
+        docID: docID,
         step: .front,
         totalSteps: 1,
         isSelfie: true,
@@ -167,6 +168,9 @@ class SelfieHandler: DocumentHandler {
         guard let stepView = self.runPoseEstimationV2(
           step: docStep,
           version: version,
+          onUIStateChanged: { [weak containerVC] state in
+            containerVC?.handlePoseEstimationV2UIState(state, selfieType: selfieType)
+          },
           retake: { [weak containerVC] in
             containerVC?.resetBoundFlow()
           },
@@ -199,6 +203,7 @@ class SelfieHandler: DocumentHandler {
       animationName: version.type,
       docStep: version.steps![steps.front.rawValue],
       documentVersion: version,
+      docID: docID,
       step: .front,
       totalSteps: totalGuideSteps,
       isSelfie: true,
@@ -241,6 +246,7 @@ class SelfieHandler: DocumentHandler {
       animationName: version.type,
       docStep: version.steps![steps.front.rawValue],
       documentVersion: version,
+      docID: docID,
       step: .back,
       totalSteps: 2,
       isSelfie: true,
