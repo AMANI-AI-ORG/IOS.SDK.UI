@@ -455,8 +455,12 @@ class SelfieHandler: DocumentHandler {
         .setInfoMessages(infoMessages: infoMessages)
         .setScreenConfig(screenConfig: screenConfig)
         .setVideoRecording(enabled: version.recordVideo ?? false)
-      
+        .setOnGuidanceChanged { [weak self] guidance in
+          self?.playPoseEstimationGuidanceVoice(guidance)
+        }
+
       stepView = try builder.start { [weak self] image in
+        self?.stopPoseEstimationGuidanceVoice()
         self?.stepView?.removeFromSuperview()
         DispatchQueue.main.async {
           self?.startConfirmVC(image: image, docStep: step, docVer: version, retake: retake) { [weak self] in
@@ -467,9 +471,39 @@ class SelfieHandler: DocumentHandler {
 
       return stepView
     } catch {
+      stopPoseEstimationGuidanceVoice()
       print("runPoseEstimation error:", error)
       completion(.failure(.moduleError))
       return nil
+    }
+  }
+
+  /// Voice key played for each `PoseEstimationGuidance` stage, read from the voices JSON
+  /// loaded via the app config's `ttsVoices` field (see `AmaniUI.sharedInstance.voiceAssistant`).
+  private func voiceKey(for guidance: PoseEstimationGuidance) -> String {
+    switch guidance {
+    case .straight: return "VOICE_SE_STRAIGHT"
+    case .left: return "VOICE_SE_LEFT"
+    case .right: return "VOICE_SE_RIGHT"
+    case .up: return "VOICE_SE_UP"
+    case .down: return "VOICE_SE_DOWN"
+    }
+  }
+
+  private func playPoseEstimationGuidanceVoice(_ guidance: PoseEstimationGuidance) {
+    Task { @MainActor in
+      do {
+        try await AmaniUI.sharedInstance.voiceAssistant?.stop()
+        try await AmaniUI.sharedInstance.voiceAssistant?.play(key: voiceKey(for: guidance))
+      } catch {
+        debugPrint("VoiceAssistant play failed for pose guidance \(guidance): \(error)")
+      }
+    }
+  }
+
+  private func stopPoseEstimationGuidanceVoice() {
+    Task { @MainActor in
+      try? await AmaniUI.sharedInstance.voiceAssistant?.stop()
     }
   }
 
